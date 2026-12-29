@@ -2,7 +2,7 @@ import OpenAI from "openai";
 import type { Chat } from "../core/types";
 import { withRetry } from "../core/retry";
 
-/** GPT-5+ and o-series models answer HTTP 400 when a sampling field such as `temperature` is sent. */
+/** Sampling fields such as `temperature` can make newer reasoning models answer HTTP 400, so leave them out. */
 const rejectsTemperature = (model: string) => /^(gpt-([5-9]|\d{2,})|o\d)/.test(model);
 
 /** Production chat model. Honors a custom baseURL (Azure / proxies / compatible APIs). */
