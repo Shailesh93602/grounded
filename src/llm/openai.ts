@@ -2,6 +2,9 @@ import OpenAI from "openai";
 import type { Chat } from "../core/types";
 import { withRetry } from "../core/retry";
 
+/** GPT-5+ and o-series models answer HTTP 400 when a sampling field such as `temperature` is sent. */
+const rejectsTemperature = (model: string) => /^(gpt-([5-9]|\d{2,})|o\d)/.test(model);
+
 /** Production chat model. Honors a custom baseURL (Azure / proxies / compatible APIs). */
 export class OpenAIChat implements Chat {
   readonly id: string;
@@ -10,7 +13,7 @@ export class OpenAIChat implements Chat {
 
   constructor(opts: { apiKey: string; baseURL?: string; model?: string }) {
     this.client = new OpenAI({ apiKey: opts.apiKey, baseURL: opts.baseURL });
-    this.model = opts.model ?? "gpt-4o-mini";
+    this.model = opts.model ?? "gpt-6-luna";
     this.id = `openai:${this.model}`;
   }
 
@@ -18,7 +21,7 @@ export class OpenAIChat implements Chat {
     const res = await withRetry(() =>
       this.client.chat.completions.create({
         model: this.model,
-        temperature: 0,
+        ...(rejectsTemperature(this.model) ? {} : { temperature: 0 }),
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
